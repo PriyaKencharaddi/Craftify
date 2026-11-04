@@ -605,29 +605,29 @@ export interface PresetCraftImage {
 
 export const PRESET_CRAFT_IMAGES: PresetCraftImage[] = [
   {
-    name: 'Khurja Studio Ceramic Vase',
+    name: 'Jaipur Blue Pottery Glazed Vase',
     category: 'Pottery & Ceramics',
-    url: '/images/products/khurja-ceramic-vase.jpg',
+    url: '/images/products/blue-pottery-vase.jpg',
   },
   {
-    name: 'Handloom Pashmina Weave',
+    name: 'Kashmir Handloom Pashmina Weave',
     category: 'Handloom Textiles',
-    url: '/images/products/kashmir-pashmina-shawl.jpg',
+    url: '/images/products/pashmina-shawl.jpg',
   },
   {
     name: 'Bidriware Silver Inlay Box',
     category: 'Metal Craft & Bidri',
-    url: '/images/products/bidriware-silver-inlay-box.jpg',
+    url: '/images/products/bidriware-jewellery-box.jpg',
   },
   {
-    name: 'Saharanpur Sheesham Carving',
+    name: 'Saharanpur Teakwood Jali Panel',
     category: 'Woodcraft',
     url: '/images/products/saharanpur-teakwood-jali-panel.jpg',
   },
   {
-    name: 'Jaipur Blue Glazed Heritage Urn',
+    name: 'Jaipur Blue Pottery Heritage Tea Set',
     category: 'Pottery & Ceramics',
-    url: '/images/products/jaipur-blue-pottery-plate.jpg',
+    url: '/images/products/jaipur-blue-pottery-tea-set.jpg',
   },
   {
     name: 'Kuthu Vilakku Brass Temple Lamp',

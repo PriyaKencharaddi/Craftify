@@ -1,4 +1,4 @@
-import { Campaign, Product, RewardTier, BackerRecord, CampaignUpdate, CampaignComment } from '../types';
+﻿import { Campaign, Product, RewardTier, BackerRecord, CampaignUpdate, CampaignComment } from '../types';
 import { CAMPAIGN_IMAGES, PRODUCT_IMAGES } from '../mockData/imageAssets';
 import { MOCK_CAMPAIGNS, MOCK_PRODUCTS } from '../data/mockData';
 
@@ -222,7 +222,21 @@ export function transformBackendProduct(item: any): Product {
   }
 
   if (mockMatch) {
-    const verifiedImage = PRODUCT_IMAGES[productKey] || mockMatch.imageUrl || imageUrl;
+    // If the backend has a real Cloudinary upload, honour it over the curated mock image.
+    // Otherwise fall back to the mock image so the 40 sample products look unchanged.
+    const cloudinaryImage =
+      item.image && item.image.startsWith('https://res.cloudinary.com') ? item.image : null;
+    const verifiedImage = cloudinaryImage || PRODUCT_IMAGES[productKey] || mockMatch.imageUrl || imageUrl;
+
+    const hasCloudinaryGallery =
+      Array.isArray(item.gallery_images) &&
+      item.gallery_images.some((u: string) => u.startsWith('https://res.cloudinary.com'));
+    const verifiedGallery = hasCloudinaryGallery
+      ? item.gallery_images
+      : mockMatch.galleryImages && mockMatch.galleryImages.length > 0
+      ? mockMatch.galleryImages
+      : [verifiedImage];
+
     return {
       ...mockMatch,
       price,
@@ -233,7 +247,7 @@ export function transformBackendProduct(item: any): Product {
       badgeLabel,
       badgeType,
       imageUrl: verifiedImage,
-      galleryImages: mockMatch.galleryImages && mockMatch.galleryImages.length > 0 ? mockMatch.galleryImages : [verifiedImage],
+      galleryImages: verifiedGallery,
     };
   }
 

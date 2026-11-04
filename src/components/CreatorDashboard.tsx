@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Campaign, Product, RewardTier, BackerRecord, User, ActiveView, CustomerOrder } from '../types';
 import { formatINR } from '../utils/format';
 import {
@@ -734,7 +734,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
                       <img
                         src={camp.imageUrl}
                         alt={camp.title}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover" onError={(e) => { const target = e.target as HTMLImageElement; if (!target.src.includes("placeholder.jpg")) { target.src = "/images/products/placeholder.jpg"; } }}
                       />
                       <div className="absolute top-2 left-2">
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] bg-[#212121] text-[#FFFFFF]">
@@ -1463,7 +1463,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
                           : t('borderEaeaeaHoverBorder212121', 'border-[#EAEAEA] hover:border-[#212121]')
                       }`}
                     >
-                      <img src={img.url} alt={img.name} className="w-full h-full object-cover" />
+                      <img src={img.url} alt={img.name} className="w-full h-full object-cover" onError={(e) => { const target = e.target as HTMLImageElement; if (!target.src.includes("placeholder.jpg")) { target.src = "/images/products/placeholder.jpg"; } }} />
                       <div className="absolute inset-x-0 bottom-0 bg-[#212121]/80 p-1 text-[9px] text-[#FFFFFF] truncate font-bold">
                         {img.name}
                       </div>
@@ -1962,7 +1962,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
                           : t('borderEaeaeaHoverBorder212121', 'border-[#EAEAEA] hover:border-[#212121]')
                       }`}
                     >
-                      <img src={img.url} alt={img.name} className="w-full h-full object-cover" />
+                      <img src={img.url} alt={img.name} className="w-full h-full object-cover" onError={(e) => { const target = e.target as HTMLImageElement; if (!target.src.includes("placeholder.jpg")) { target.src = "/images/products/placeholder.jpg"; } }} />
                       <div className="absolute inset-x-0 bottom-0 bg-[#212121]/80 p-1 text-[9px] text-[#FFFFFF] truncate font-bold">
                         {img.name}
                       </div>

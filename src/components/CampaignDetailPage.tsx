@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Campaign, RewardTier, BackerRecord, CampaignUpdate, CampaignComment, Product } from '../types';
 import { formatINR } from '../utils/format';
 import { useLanguage } from '../context/LanguageContext';
@@ -247,6 +247,7 @@ export const CampaignDetailPage: React.FC<CampaignDetailPageProps> = ({
                       src={currentImg}
                       alt={campaign.title}
                       className="w-full h-full object-cover transition-all duration-300"
+                      onError={(e) => { const target = e.target as HTMLImageElement; if (!target.src.includes("placeholder.jpg")) { target.src = "/images/products/placeholder.jpg"; } }}
                     />
                   </div>
 

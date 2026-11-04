@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Product, ProductReview, Campaign, User } from '../types';
 import { formatINR } from '../utils/format';
 import { useLanguage } from '../context/LanguageContext';
@@ -225,8 +225,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   referrerPolicy="no-referrer"
                   onError={(e) => {
                     const target = e.currentTarget as HTMLImageElement;
-                    if (!target.src.includes('banarasi-katan-silk-saree.jpg')) {
-                      target.src = '/images/products/banarasi-katan-silk-saree.jpg';
+                    if (!target.src.includes('placeholder.jpg')) {
+                      target.src = '/images/products/placeholder.jpg';
                     }
                   }}
                   className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"

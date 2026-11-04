@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+﻿import React, { useState, useRef, useMemo } from 'react';
 import { ActiveView, Campaign, Product, CartItem, User, UserPledgeRecord, RewardTier, BackerRecord, CampaignUpdate, CampaignComment, CustomerOrder, OrderTrackingStage, OrderTrackingHistoryEvent } from './types';
 import { MOCK_CAMPAIGNS, MOCK_PRODUCTS, MOCK_USER, MOCK_USER_PLEDGES, MOCK_CAMPAIGN_BACKERS, MOCK_CAMPAIGN_UPDATES, MOCK_CAMPAIGN_COMMENTS } from './data/mockData';
 import { MOCK_CUSTOMER_ORDERS, createOrderFromConfirmation, advanceOrderStatus, buildDefaultHistory } from './data/mockOrders';
@@ -185,8 +185,14 @@ function CraftifyApp() {
                   state: existing.state || lp.state,
                   description: existing.description || lp.description,
                   craftHeritageNote: existing.craftHeritageNote || lp.craftHeritageNote,
-                  imageUrl: existing.imageUrl || lp.imageUrl,
-                  galleryImages: existing.galleryImages && existing.galleryImages.length > 0 ? existing.galleryImages : lp.galleryImages,
+                  // Prefer a Cloudinary URL from the backend over an in-memory mock image.
+                  // For products that have only a default/local path, the existing mock image wins.
+                  imageUrl: (lp.imageUrl && lp.imageUrl.startsWith('https://res.cloudinary.com'))
+                    ? lp.imageUrl
+                    : existing.imageUrl || lp.imageUrl,
+                  galleryImages: (lp.galleryImages && lp.galleryImages.some((u: string) => u.startsWith('https://res.cloudinary.com')))
+                    ? lp.galleryImages
+                    : existing.galleryImages && existing.galleryImages.length > 0 ? existing.galleryImages : lp.galleryImages,
                   isFundedOnPlatform: existing.isFundedOnPlatform ?? lp.isFundedOnPlatform,
                   graduatedFromCampaignId: existing.graduatedFromCampaignId || lp.graduatedFromCampaignId,
                 });

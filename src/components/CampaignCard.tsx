@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Campaign } from '../types';
 import { Clock, Users, ArrowUpRight, CheckCircle2, MapPin } from 'lucide-react';
 import { formatINR } from '../utils/format';
@@ -43,6 +43,7 @@ export const CampaignCard: React.FC<CampaignCardProps> = ({
             alt={displayCampaign.title}
             className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
             loading="lazy"
+            onError={(e) => { const target = e.target as HTMLImageElement; if (!target.src.includes("placeholder.jpg")) { target.src = "/images/products/placeholder.jpg"; } }}
           />
 
           {/* Floating Craftify-style Badges */}

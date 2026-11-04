@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Product } from '../types';
 import { Star, ShoppingBag, MapPin, Heart } from 'lucide-react';
 import { formatINR } from '../utils/format';
@@ -64,8 +64,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             referrerPolicy="no-referrer"
             onError={(e) => {
               const target = e.currentTarget as HTMLImageElement;
-              if (!target.src.includes('banarasi-katan-silk-saree.jpg')) {
-                target.src = '/images/products/banarasi-katan-silk-saree.jpg';
+              if (!target.src.includes('placeholder.jpg')) {
+                target.src = '/images/products/placeholder.jpg';
               }
             }}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 rounded-[2px]"

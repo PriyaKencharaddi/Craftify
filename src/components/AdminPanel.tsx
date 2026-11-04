@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { ActiveView, Campaign, User, AdminPlatformStats, AdminUserRecord } from '../types';
 import { DEFAULT_PENDING_CAMPAIGNS, DEFAULT_ADMIN_USERS, DEFAULT_ADMIN_STATS } from '../data/adminData';
 import { API_BASE_URL } from '../api/config';
@@ -252,7 +252,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     try {
       if (token) {
-        const res = await fetch(`/api/admin/users/${userId}/suspend/`, {
+        const res = await fetch(`${API_BASE_URL}/admin/users/${userId}/suspend/`, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${token}`,

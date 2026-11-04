@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Campaign, RewardTier } from '../types';
 import { SmartInput } from './common/SmartInput';
 import { SmartTextarea } from './common/SmartTextarea';
@@ -524,6 +524,12 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                           src={preset.url}
                           alt={preset.name}
                           className="w-full h-full object-cover"
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            if (!target.src.includes('placeholder.jpg')) {
+                              target.src = '/images/products/placeholder.jpg';
+                            }
+                          }}
                         />
                         <span className="absolute bottom-0 inset-x-0 bg-[#212121]/80 text-[#FFFFFF] text-[10px] p-1 truncate font-medium">
                           {preset.name}
