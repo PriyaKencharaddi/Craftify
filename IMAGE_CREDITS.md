@@ -14,7 +14,7 @@ Public domain and CC-licensed images; attribution provided below.
 | Banarasi Silk Saree – Uttar Pradesh | `banarasi-silk-saree.jpg` | NONE | N/A | N/A |
 | Chikankari Kurta – Uttar Pradesh | `chikankari-kurta.jpg` | reused:lucknow-chikankari-kurta.jpg | see original |  |
 | Jaipur Blue Pottery Vase – Rajasthan | `blue-pottery-vase.jpg` | reused:jaipur-blue-pottery-planter.jpg | see original |  |
-| Sanganeri Block-Printed Bedsheet – Rajasthan | `sanganeri-block-printed-bedsheet.jpg` | NONE | N/A | N/A |
+| Sanganeri Block-Printed Bedsheet – Rajasthan | `sanganeri-block-printed-bedsheet.jpg` | https://commons.wikimedia.org/wiki/File:Anokhi_Fabric_1.jpg | CC BY-SA 4.0 | Ketayun, Katz |
 | Patan Patola Silk Scarf – Gujarat | `patan-patola-silk-scarf.jpg` | NONE | N/A | N/A |
 | Kutch Embroidered Wall Hanging – Gujarat | `kutch-embroidered-wall-hanging.jpg` | NONE | N/A | N/A |
 | Paithani Silk Saree – Maharashtra | `paithani-silk-saree.jpg` | NONE | N/A | N/A |
@@ -67,3 +67,5 @@ Public domain and CC-licensed images; attribution provided below.
 | Muga Silk Mekhela Chador – Assam | `muga-silk-mekhela-chador.jpg` | https://commons.wikimedia.org/wiki/File%3AMekhela%20Chador%20with%20Kaziranga%20Paari.jpg | CC BY 2.5 | Deepraj |
 | Cane and Bamboo Japi Hat – Assam | `cane-and-bamboo-japi-hat.jpg` | https://commons.wikimedia.org/wiki/File%3AJaapi%2CDhemaji.jpg | CC BY-SA 4.0 | Rumi Borah~aswiki |
 | Mizo Puanchei Wrap – Mizoram | `mizo-puanchei-wrap.jpg` | https://commons.wikimedia.org/wiki/File%3AAibawk%20villge%2C%20Aizawl%2C%20mizorm%20india%20Aibawk%20location%20map%20view%2C%20mizoram%20history%2C%20mizoram%20state%20museum%20%2C%20aizawl%2C%20chapcharkut%2C%20mizoram%20%2C%20travel%2C%20village%2C%20puanchei%2C%20kawrchei%2C%20mizoramlushai%20%2C%20mizoram%20festival%20%2854145019627%29.jpg | Public domain | Lalchhanhima zote picture |
+| Panipat Khes Cotton Throw – Haryana | `panipat-khes-cotton-throw.jpg` | https://commons.wikimedia.org/wiki/File:Khes.jpg | CC BY-SA 4.0 | RAJIVVASUDEV |
+| Monpa Handmade Paper Journal – Arunachal Pradesh | `monpa-handmade-paper-journal.jpg` | https://commons.wikimedia.org/wiki/File:Papermaking_Tawang.jpg | Public domain | Unknown author (Tawang, 1914) |
