@@ -560,7 +560,7 @@ export const GeminiChat: React.FC<GeminiChatProps> = ({
             msg.id === botMessageId
               ? {
                   ...msg,
-                  content: `⚠️ **Craftify Assistant Note**: ${errMsg}\n\n*Please ensure your GEMINI_API_KEY is configured in Settings > Secrets or choose a different model.*`,
+                  content: `⚠️ **Craftify Assistant Note**: ${errMsg}\n\n*For local development, create a root \`.env\` file with \`GEMINI_API_KEY=your_key\`, then restart \`npm run dev\`.*`,
                   isStreaming: false,
                 }
               : msg

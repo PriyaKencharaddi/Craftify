@@ -38,18 +38,6 @@ export const MyPledgesPage: React.FC<MyPledgesPageProps> = ({
     setLoading(true);
     setError(null);
 
-    // 1. Gather all local / persisted pledges
-    let localSaved: UserPledgeRecord[] = [];
-    try {
-      const stored = localStorage.getItem('craftify_user_pledges');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) localSaved = parsed;
-      }
-    } catch {
-      // ignore
-    }
-
     const isBuyerPledge = (lp: UserPledgeRecord): boolean => {
       if (!currentUser) return false;
 
@@ -84,11 +72,6 @@ export const MyPledgesPage: React.FC<MyPledgesPageProps> = ({
     };
 
     const allLocal: UserPledgeRecord[] = localPledges.filter(isBuyerPledge);
-    for (const sp of localSaved) {
-      if (isBuyerPledge(sp) && !allLocal.some((p) => String(p.id) === String(sp.id))) {
-        allLocal.push(sp);
-      }
-    }
 
     // Convert local records into BuyerPledge objects
     const localMapped: BuyerPledge[] = allLocal.map((lp) => {

@@ -76,6 +76,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onCampaignClick,
 }) => {
   const { t } = useLanguage();
+  const isBuyer = currentUser?.role === 'buyer' || currentUser?.role === 'backer';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [demoMenuOpen, setDemoMenuOpen] = useState(false);
@@ -794,8 +795,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                         </>
                       )}
 
-                      {/* Role: Buyer (or default) Options */}
-                      {currentUser.role !== 'admin' && (
+                      {/* Role: Buyer Options */}
+                      {isBuyer && (
                         <>
                           <button
                             id="nav-dropdown-my-orders"
@@ -1234,7 +1235,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
 
               {/* Buyer Links */}
-              {currentUser.role !== 'admin' && (
+              {isBuyer && (
                 <>
                   <button
                     id="mobile-nav-my-orders"

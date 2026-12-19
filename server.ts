@@ -11,12 +11,40 @@ dotenv.config();
 
 const PORT = 3000;
 
+// Keep this list aligned with the models exposed by the chat UI.  The old
+// 2.x fallback chain made every 3.x selection resolve to `gemini-2.5-flash`,
+// which is no longer available to many new Gemini API projects.
+const DEFAULT_CHAT_MODEL = "gemini-3.8-flash";
+const CHAT_MODEL_FALLBACKS = [
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.6-flash",
+  "gemini-3.1-pro-preview",
+];
+
+function resolveChatModels(requestedModel?: string): string[] {
+  // Retain compatibility with saved conversations created before the model
+  // names in the UI were updated.
+  const aliases: Record<string, string> = {
+    "gemini-flash-latest": DEFAULT_CHAT_MODEL,
+    "gemini-3.1-flash-lite": "gemini-3.5-flash-lite",
+    "gemini-2.5-flash": DEFAULT_CHAT_MODEL,
+    "gemini-2.0-flash": DEFAULT_CHAT_MODEL,
+    "gemini-1.5-flash": DEFAULT_CHAT_MODEL,
+    "gemini-1.5-pro": "gemini-3.1-pro-preview",
+  };
+  const primary = aliases[requestedModel || ""] || requestedModel || DEFAULT_CHAT_MODEL;
+  return [primary, ...CHAT_MODEL_FALLBACKS].filter(
+    (model, index, models) => models.indexOf(model) === index,
+  );
+}
+
 // Lazy client initialization to avoid crashing on boot if key is not yet set
 let aiClient: GoogleGenAI | null = null;
 function getGenAIClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY environment variable is required. Please configure it in the Settings > Secrets panel.");
+  if (!apiKey || /^(my_|your_).*(api_)?key/i.test(apiKey.trim())) {
+    throw new Error("GEMINI_API_KEY is not configured. Add a valid key to the root .env file, then restart the Craftify server.");
   }
   if (!aiClient) {
     aiClient = new GoogleGenAI({
@@ -100,15 +128,7 @@ async function getStreamWithFallback(
   contents: any[],
   systemInstruction: string
 ) {
-  // Map any non-standard model aliases to official Google Gemini models
-  const officialModels = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-pro"];
-  const initialModel = officialModels.includes(primaryModel) ? primaryModel : "gemini-2.5-flash";
-
-  // Reliable fallback chain of active models in Google GenAI SDK
-  const fallbackChain = [
-    initialModel,
-    ...officialModels
-  ].filter((m, idx, arr) => arr.indexOf(m) === idx);
+  const fallbackChain = resolveChatModels(primaryModel);
 
   let lastErr: any = null;
   for (let i = 0; i < fallbackChain.length; i++) {
@@ -127,8 +147,7 @@ async function getStreamWithFallback(
       return { stream, modelUsed: modelCandidate };
     } catch (err: any) {
       lastErr = err;
-      const errMsg = err?.message || String(err);
-      console.warn(`Model ${modelCandidate} stream error (attempt ${i + 1}/${fallbackChain.length}):`, errMsg);
+      console.warn(`Model ${modelCandidate} stream error (attempt ${i + 1}/${fallbackChain.length}):`, err?.message || String(err));
       continue;
     }
   }
@@ -142,13 +161,7 @@ async function getContentWithFallback(
   systemInstruction: string,
   configOptions: Record<string, any> = {}
 ) {
-  const officialModels = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-pro"];
-  const initialModel = officialModels.includes(primaryModel) ? primaryModel : "gemini-2.5-flash";
-
-  const fallbackChain = [
-    initialModel,
-    ...officialModels
-  ].filter((m, idx, arr) => arr.indexOf(m) === idx);
+  const fallbackChain = resolveChatModels(primaryModel);
 
   let lastErr: any = null;
   for (let i = 0; i < fallbackChain.length; i++) {
@@ -169,8 +182,7 @@ async function getContentWithFallback(
       return { response, modelUsed: modelCandidate };
     } catch (err: any) {
       lastErr = err;
-      const errMsg = err?.message || String(err);
-      console.warn(`Model ${modelCandidate} error (attempt ${i + 1}/${fallbackChain.length}):`, errMsg);
+      console.warn(`Model ${modelCandidate} error (attempt ${i + 1}/${fallbackChain.length}):`, err?.message || String(err));
       continue;
     }
   }
@@ -240,7 +252,7 @@ async function startServer() {
     try {
       const {
         messages = [],
-        model = "gemini-2.5-flash",
+        model = DEFAULT_CHAT_MODEL,
         systemInstruction,
       } = req.body;
 
@@ -280,7 +292,7 @@ async function startServer() {
 
       const { stream: responseStream, modelUsed } = await getStreamWithFallback(
         ai,
-        model || "gemini-3.8-flash",
+        model || DEFAULT_CHAT_MODEL,
         contents,
         systemInstruction || DEFAULT_SYSTEM_INSTRUCTION
       );
@@ -317,7 +329,7 @@ async function startServer() {
     try {
       const {
         messages = [],
-        model = "gemini-2.5-flash",
+        model = DEFAULT_CHAT_MODEL,
         systemInstruction,
       } = req.body;
 
@@ -336,7 +348,7 @@ async function startServer() {
 
       const { response, modelUsed } = await getContentWithFallback(
         ai,
-        model || "gemini-3.8-flash",
+        model || DEFAULT_CHAT_MODEL,
         contents,
         systemInstruction || DEFAULT_SYSTEM_INSTRUCTION
       );

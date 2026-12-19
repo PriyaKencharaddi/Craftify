@@ -1809,7 +1809,14 @@ export function localizeProduct(product: Product, lang: SupportedLanguageCode): 
     else if (normId === '8') keyToUse = 'prd-08';
   }
 
-  let translation = PRODUCT_TRANSLATIONS[keyToUse]?.[lang];
+  const keyedEntry = PRODUCT_TRANSLATIONS[keyToUse];
+  // Never apply an ID-keyed translation to a different catalog item. Product
+  // catalog IDs can be reused across seed datasets, while the old translation
+  // table represents a separate catalog. Falling back to title matching keeps
+  // translated labels from being paired with the wrong artisan or region.
+  const keyedEntryMatchesProduct =
+    keyedEntry?.en?.title?.toLowerCase().trim() === product.title?.toLowerCase().trim();
+  let translation = keyedEntryMatchesProduct ? keyedEntry?.[lang] : undefined;
   if (!translation) {
     const foundEntry = Object.values(PRODUCT_TRANSLATIONS).find(
       (entry) => entry.en?.title?.toLowerCase().trim() === product.title?.toLowerCase().trim()

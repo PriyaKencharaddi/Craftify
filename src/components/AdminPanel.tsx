@@ -31,6 +31,18 @@ interface AdminPanelProps {
   showToast?: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
+// The local Express API and the Django API expose the same campaign fields in
+// different naming conventions. Normalize them at the boundary so newly
+// submitted campaigns render correctly in the moderation queue.
+const normalizePendingCampaign = (campaign: any) => ({
+  ...campaign,
+  short_description: campaign.short_description ?? campaign.shortDescription ?? campaign.description ?? '',
+  goal_amount: campaign.goal_amount ?? campaign.goalAmount ?? campaign.funding_goal ?? 0,
+  artisan_name: campaign.artisan_name ?? campaign.artisan?.full_name ?? campaign.creator ?? 'Unknown artisan',
+  region_state: campaign.region_state ?? campaign.artisanRegion ?? campaign.region ?? 'India',
+  image: campaign.image ?? campaign.imageUrl,
+});
+
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   currentUser,
   campaigns,
@@ -68,7 +80,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) {
-          setPendingCampaigns(data);
+          setPendingCampaigns(data.map(normalizePendingCampaign));
           setLoading(false);
           return;
         }

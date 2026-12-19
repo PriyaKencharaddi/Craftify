@@ -41,6 +41,30 @@ const detectCardBrand = (number: string): CardBrand => {
   return 'unknown';
 };
 
+const passesLuhnCheck = (number: string): boolean => {
+  const digits = number.replace(/\D/g, '');
+  let sum = 0;
+  let shouldDouble = false;
+
+  for (let index = digits.length - 1; index >= 0; index -= 1) {
+    let digit = Number(digits[index]);
+    if (shouldDouble) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    shouldDouble = !shouldDouble;
+  }
+
+  return digits.length > 0 && sum % 10 === 0;
+};
+
+const getDefaultTestExpiry = (): string => {
+  const now = new Date();
+  const year = String((now.getFullYear() + 3) % 100).padStart(2, '0');
+  return `12 / ${year}`;
+};
+
 // SVG brand icons styled cleanly
 const BrandIcon: React.FC<{ brand: CardBrand }> = ({ brand }) => {
   if (brand === 'visa') {
@@ -109,7 +133,7 @@ export const StripePaymentElement = forwardRef<StripePaymentElementRef, StripePa
     // Card state
     const [cardholderName, setCardholderName] = useState(defaultCardholderName);
     const [cardNumber, setCardNumber] = useState('4242 4242 4242 4242');
-    const [cardExpiry, setCardExpiry] = useState('12 / 28');
+    const [cardExpiry, setCardExpiry] = useState(getDefaultTestExpiry);
     const [cardCvc, setCardCvc] = useState('891');
 
     // UPI state
@@ -167,6 +191,7 @@ export const StripePaymentElement = forwardRef<StripePaymentElementRef, StripePa
       if (!digits) return 'Your card number is incomplete.';
       if (cardBrand === 'amex' && digits.length < 15) return 'Your card number is incomplete.';
       if (cardBrand !== 'amex' && digits.length < 16) return 'Your card number is incomplete.';
+      if (!passesLuhnCheck(digits)) return 'Please enter a valid card number.';
       return null;
     };
 
@@ -199,7 +224,7 @@ export const StripePaymentElement = forwardRef<StripePaymentElementRef, StripePa
 
     const getUpiError = (): string | null => {
       if (!upiId.trim()) return 'Please enter your UPI ID.';
-      if (!upiId.includes('@') || upiId.endsWith('@') || upiId.startsWith('@')) {
+      if (!/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9._-]{1,255}$/.test(upiId.trim())) {
         return 'Please enter a valid UPI ID (e.g. username@okhdfcbank).';
       }
       return null;
@@ -303,7 +328,7 @@ export const StripePaymentElement = forwardRef<StripePaymentElementRef, StripePa
     const fillSuccessCard = () => {
       setDeclineError(null);
       setCardNumber('4242 4242 4242 4242');
-      setCardExpiry('12 / 28');
+      setCardExpiry(getDefaultTestExpiry());
       setCardCvc('891');
       setCardholderName(defaultCardholderName || 'Aarav Sharma');
       setTouched({});
@@ -311,8 +336,10 @@ export const StripePaymentElement = forwardRef<StripePaymentElementRef, StripePa
 
     const fillDeclineCard = () => {
       setDeclineError(null);
-      setCardNumber('4242 4242 4242 0002');
-      setCardExpiry('12 / 28');
+      // Stripe's documented decline test number. It passes card validation
+      // so the sandbox can exercise the intended decline state.
+      setCardNumber('4000 0000 0000 0002');
+      setCardExpiry(getDefaultTestExpiry());
       setCardCvc('891');
       setCardholderName(defaultCardholderName || 'Aarav Sharma');
       setTouched({});
@@ -351,7 +378,7 @@ export const StripePaymentElement = forwardRef<StripePaymentElementRef, StripePa
               type="button"
               onClick={fillDeclineCard}
               className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#FFF1F2] hover:bg-[#FFE4E6] text-[#E11D48] border border-[#FECDD3] cursor-pointer transition-colors"
-              title="Fill Stripe decline test card (ends in 0002)"
+              title="Fill valid Stripe decline test card (ends in 0002)"
             >
               Fill 0002 (Decline)
             </button>
