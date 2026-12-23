@@ -926,7 +926,13 @@ async function startServer() {
       });
     } catch (error: any) {
       console.error("Razorpay order creation failed:", error);
-      res.status(503).json({ error: error?.message || "Unable to start Razorpay checkout." });
+      const providerDescription = String(error?.error?.description || error?.message || "");
+      const accessDenied = /access denied/i.test(providerDescription);
+      res.status(503).json({
+        error: accessDenied
+          ? "Razorpay denied this server. Confirm that RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are a matching Test Mode pair, then remove or update the Test Mode server IP allowlist for this deployment."
+          : providerDescription || "Unable to start Razorpay checkout.",
+      });
     }
   });
 
