@@ -37,24 +37,13 @@ import { ShopSection } from "./components/ShopSection";
 import { CartDrawer } from "./components/CartDrawer";
 import { PledgeModal } from "./components/PledgeModal";
 import { AuthModal } from "./components/AuthModal";
-import { AccountDashboard } from "./components/AccountDashboard";
 import { CreateCampaignForm } from "./components/CreateCampaignForm";
-import { CreatorDashboard } from "./components/CreatorDashboard";
-import { CampaignDetailPage } from "./components/CampaignDetailPage";
-import { ShopPage } from "./components/ShopPage";
-import { ProductDetailPage } from "./components/ProductDetailPage";
-import { CartPage } from "./components/CartPage";
-import { CheckoutPage, OrderConfirmationData } from "./components/CheckoutPage";
-import { MyOrdersPage } from "./components/MyOrdersPage";
-import { OrderTrackingPage } from "./components/OrderTrackingPage";
-import { MyPledgesPage } from "./components/MyPledgesPage";
-import { AdminPanel } from "./components/AdminPanel";
+import type { OrderConfirmationData } from "./components/CheckoutPage";
 import { CompleteProfilePage } from "./components/CompleteProfilePage";
 import { Footer } from "./components/Footer";
 import { RecommendationsSection } from "./components/RecommendationsSection";
 import { GeminiChat } from "./components/GeminiChat";
 import { GeminiFloatingLauncher } from "./components/GeminiFloatingLauncher";
-import { GeminiPage } from "./components/GeminiPage";
 import { LanguageProvider, useLanguage } from "./context/LanguageContext";
 import {
   CheckCircle2,
@@ -85,6 +74,45 @@ import {
   registerDynamicProductTranslation,
   registerDynamicCampaignTranslation,
 } from "./i18n/dataTranslations";
+
+// These views are only needed after an explicit navigation. Lazy-loading them
+// keeps the marketplace landing page quick to load on slower mobile networks.
+const AccountDashboard = React.lazy(() =>
+  import("./components/AccountDashboard").then(({ AccountDashboard }) => ({ default: AccountDashboard })),
+);
+const CreatorDashboard = React.lazy(() =>
+  import("./components/CreatorDashboard").then(({ CreatorDashboard }) => ({ default: CreatorDashboard })),
+);
+const CampaignDetailPage = React.lazy(() =>
+  import("./components/CampaignDetailPage").then(({ CampaignDetailPage }) => ({ default: CampaignDetailPage })),
+);
+const ShopPage = React.lazy(() =>
+  import("./components/ShopPage").then(({ ShopPage }) => ({ default: ShopPage })),
+);
+const ProductDetailPage = React.lazy(() =>
+  import("./components/ProductDetailPage").then(({ ProductDetailPage }) => ({ default: ProductDetailPage })),
+);
+const CartPage = React.lazy(() =>
+  import("./components/CartPage").then(({ CartPage }) => ({ default: CartPage })),
+);
+const CheckoutPage = React.lazy(() =>
+  import("./components/CheckoutPage").then(({ CheckoutPage }) => ({ default: CheckoutPage })),
+);
+const MyOrdersPage = React.lazy(() =>
+  import("./components/MyOrdersPage").then(({ MyOrdersPage }) => ({ default: MyOrdersPage })),
+);
+const OrderTrackingPage = React.lazy(() =>
+  import("./components/OrderTrackingPage").then(({ OrderTrackingPage }) => ({ default: OrderTrackingPage })),
+);
+const MyPledgesPage = React.lazy(() =>
+  import("./components/MyPledgesPage").then(({ MyPledgesPage }) => ({ default: MyPledgesPage })),
+);
+const AdminPanel = React.lazy(() =>
+  import("./components/AdminPanel").then(({ AdminPanel }) => ({ default: AdminPanel })),
+);
+const GeminiPage = React.lazy(() =>
+  import("./components/GeminiPage").then(({ GeminiPage }) => ({ default: GeminiPage })),
+);
 
 function CraftifyApp() {
   const {
@@ -691,12 +719,17 @@ function CraftifyApp() {
   const [wishlistProductIds, setWishlistProductIds] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem(wishlistStorageKey);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const storedIds = JSON.parse(saved);
+        return Array.isArray(storedIds)
+          ? storedIds.map((id) => String(id).replace(/^prod-/, "prd-"))
+          : [];
+      }
     } catch (e) {
       // fallback
     }
     return activeUserId === "usr-001" || activeUserId === "usr-buyer-seeded"
-      ? ["prod-01", "prod-03"]
+      ? ["prd-01", "prd-03"]
       : [];
   });
 
@@ -705,7 +738,12 @@ function CraftifyApp() {
     try {
       const saved = localStorage.getItem(key);
       if (saved) {
-        setWishlistProductIds(JSON.parse(saved));
+        const storedIds = JSON.parse(saved);
+        const normalizedIds = Array.isArray(storedIds)
+          ? storedIds.map((id) => String(id).replace(/^prod-/, "prd-"))
+          : [];
+        localStorage.setItem(key, JSON.stringify(normalizedIds));
+        setWishlistProductIds(normalizedIds);
         return;
       }
     } catch {}
@@ -713,7 +751,7 @@ function CraftifyApp() {
       currentUser?.id === "usr-001" ||
       currentUser?.id === "usr-buyer-seeded"
     ) {
-      setWishlistProductIds(["prod-01", "prod-03"]);
+      setWishlistProductIds(["prd-01", "prd-03"]);
     } else {
       setWishlistProductIds([]);
     }
@@ -761,7 +799,17 @@ function CraftifyApp() {
   const publicCampaigns = useMemo(
     () =>
       localizedCampaigns.filter(
-        (c) => c.isApproved !== false && c.status !== "pending_review",
+        (c) => {
+          const goal = Number(c.goalAmount ?? c.fundingGoal ?? 0);
+          const pledged = Number(c.pledgedAmount ?? c.amountRaised ?? 0);
+          const isFullyFunded = goal > 0 && pledged >= goal;
+          return (
+            c.isApproved !== false &&
+            c.status !== "pending_review" &&
+            c.status !== "rejected" &&
+            !isFullyFunded
+          );
+        },
       ),
     [localizedCampaigns],
   );
@@ -1222,7 +1270,9 @@ function CraftifyApp() {
       }),
     );
 
-    setCartItems([]);
+    // Keep campaign pledges in the cart: they are authorized and tracked by
+    // the crowdfunding flow, not by a completed marketplace product order.
+    setCartItems((prev) => prev.filter((item) => item.type === "pledge"));
     setSelectedOrderForTracking(newOrder);
     showToast(
       `Order ${newOrder.id} confirmed! Estimated delivery: ${newOrder.estimatedDeliveryRange}`,
@@ -1303,7 +1353,9 @@ function CraftifyApp() {
           minute: "2-digit",
         }),
       location: "Craftify Escrow Desk",
-      description: `Order cancelled by patron (${reason || "Customer request"}). Escrow refund of ₹${targetOrder.total.toLocaleString("en-IN")} initiated to ${targetOrder.paymentMethod}. Artisan workshop inventory replenished.`,
+      description: targetOrder.paymentMethod.includes("Test Mode")
+        ? `Order cancelled by patron (${reason || "Customer request"}). This was a Razorpay Test Mode payment, so no real charge or refund was issued. Artisan workshop inventory replenished.`
+        : `Order cancelled by patron (${reason || "Customer request"}). Refund eligibility has been recorded; payment settlement must be verified before a refund is issued to ${targetOrder.paymentMethod}. Artisan workshop inventory replenished.`,
       completed: true,
     };
 
@@ -2126,13 +2178,20 @@ function CraftifyApp() {
         onSearchChange={setGlobalSearchQuery}
         onSearchSubmit={handleSearchSubmit}
         products={localizedProducts}
-        campaigns={localizedCampaigns}
+        campaigns={publicCampaigns}
         onProductClick={handleOpenProductDetail}
         onCampaignClick={handleOpenCampaignDetail}
       />
 
       {/* Main Content Area */}
       <main className="flex-1">
+        <React.Suspense
+          fallback={
+            <div className="min-h-[40vh] flex items-center justify-center text-sm text-[#6B7280]">
+              Loading Craftify…
+            </div>
+          }
+        >
         {/* VIEW: HOME */}
         {activeView === "home" && (
           <>
@@ -2175,7 +2234,7 @@ function CraftifyApp() {
             <RecommendationsSection
               viewedCategories={viewedCategories}
               products={localizedProducts}
-              campaigns={localizedCampaigns}
+              campaigns={publicCampaigns}
               onAddToCart={handleAddToCart}
               onProductClick={handleOpenProductDetail}
               onCampaignClick={handleOpenCampaignDetail}
@@ -2186,7 +2245,7 @@ function CraftifyApp() {
 
             {/* How It Works Explainer Banner */}
             <section className="py-8 sm:py-12 bg-[#F1F3F6]">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
                 <div className="p-6 sm:p-8 bg-[#FFFFFF] border border-[#EAEAEA] rounded-[4px] shadow-xs">
                   <div className="text-center max-w-2xl mx-auto mb-8">
                     <span className="text-xs uppercase tracking-widest text-[#2874F0] font-bold">
@@ -2255,7 +2314,7 @@ function CraftifyApp() {
         {/* VIEW: DISCOVER CAMPAIGNS */}
         {activeView === "campaigns" && (
           <div className="py-6 bg-[#F1F3F6] min-h-screen">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-4">
+            <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 mb-4">
               <div className="flex items-center gap-2 text-xs text-[#878787] mb-2">
                 <button
                   onClick={() => handleNavigate("home")}
@@ -2354,6 +2413,7 @@ function CraftifyApp() {
             onProceedToCheckout={() => handleNavigate("checkout")}
             onContinueShopping={() => handleNavigate("shop")}
             onDiscoverCampaigns={() => handleNavigate("campaigns")}
+            onViewPledges={() => handleNavigate("my-pledges")}
           />
         )}
 
@@ -2583,6 +2643,15 @@ function CraftifyApp() {
                   ),
                 );
               }}
+              onCampaignRejected={(slug) => {
+                setCampaigns((prev) =>
+                  prev.map((c) =>
+                    c.slug === slug || c.id === slug
+                      ? { ...c, isApproved: false, status: "rejected" }
+                      : c,
+                  ),
+                );
+              }}
               showToast={showToast}
             />
           ))}
@@ -2678,6 +2747,7 @@ function CraftifyApp() {
             onBack={() => handleNavigate("home")}
           />
         )}
+        </React.Suspense>
       </main>
 
       {/* Cart & Ledger Drawer */}

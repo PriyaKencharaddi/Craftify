@@ -272,6 +272,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         name: 'Platform Administrator',
         email: 'admin@craftify.gov.in',
         role: 'admin' as const,
+        // Development-only token used by the local API's role guard.
+        token: 'jwt_mock_demo_admin',
         avatarInitials: 'PA',
         memberSince: 'January 2025',
         shippingAddress: {
@@ -376,7 +378,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header id="main-navigation-header" className="sticky top-0 z-40 shadow-xs">
       {/* Craftify Signature Blue Header */}
       <div className="bg-[#2874F0] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 sm:gap-6">
+        <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 h-16 flex items-center justify-between gap-3 sm:gap-6">
           {/* Logo & Plus Subtitle with golden craft flower */}
           <div className="flex items-center gap-3 shrink-0">
             <button
@@ -989,7 +991,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 id="wishlist-badge-count"
                 className="bg-[#FB641B] text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full min-w-[16px] text-center"
               >
-                {wishlistCount > 0 ? wishlistCount : 2}
+                {wishlistCount}
               </span>
             </button>
 
@@ -1041,7 +1043,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Category Strip (Sub-Header) matching exact reference image */}
       <div className="bg-[#FFFFFF] border-b border-[#EAEAEA] shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <div className="flex items-center justify-between overflow-x-auto scrollbar-none py-2.5 gap-5 text-xs font-semibold text-[#212121]">
             {/* 1. Artisan Campaigns */}
             <button

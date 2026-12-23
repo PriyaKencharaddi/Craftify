@@ -7,6 +7,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import User, TrustScore, RiskFlag
 from .serializers import UserSerializer, RegisterSerializer, CustomTokenObtainPairSerializer
+from .permissions import IsAdminUserRole
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
@@ -75,7 +76,7 @@ class VerifyOTPView(APIView):
         return Response({'detail': 'Invalid OTP code.'}, status=status.HTTP_400_BAD_REQUEST)
 
 class AdminUserListView(APIView):
-    permission_classes = [permissions.AllowAny] # Allowed for admin dashboard viewing
+    permission_classes = [IsAdminUserRole]
 
     def get(self, request):
         users = User.objects.all().order_by('-date_joined')
@@ -94,7 +95,7 @@ class AdminUserListView(APIView):
         return Response(data)
 
 class AdminUserSuspendView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsAdminUserRole]
 
     def post(self, request, pk=None):
         try:
@@ -106,7 +107,7 @@ class AdminUserSuspendView(APIView):
             return Response({'detail': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
 
 class AdminUserActivateView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsAdminUserRole]
 
     def post(self, request, pk=None):
         try:
@@ -118,7 +119,7 @@ class AdminUserActivateView(APIView):
             return Response({'detail': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
 
 class AdminStatsView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsAdminUserRole]
 
     def get(self, request):
         from campaigns.models import Campaign

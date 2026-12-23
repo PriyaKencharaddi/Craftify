@@ -1,6 +1,6 @@
 import { Campaign, Product, CustomerOrder, UserPledgeRecord, CartItem } from '../types';
 import { SupportedLanguageCode } from './types';
-import { TRANSLATIONS } from './translations';
+import { TRANSLATIONS, TRANSLATION_OVERRIDES } from './translations';
 
 export interface LocalizedContent {
   title?: string;
@@ -1645,6 +1645,7 @@ export function localizeCategoryName(categoryName: string, lang: SupportedLangua
     'Textiles & Weaving': 'textilesWeaving',
     'Pottery & Ceramics': 'potteryCeramics',
     'Metalwork & Jewellery': 'metalworkJewellery',
+    'Jewellery & Metalwork': 'metalworkJewellery',
     'Rosewood & Sandalwood': 'rosewoodSandalwood',
     'Teak & Woodcraft': 'rosewoodSandalwood',
     'Bamboo & Cane': 'bambooCane',
@@ -1657,8 +1658,9 @@ export function localizeCategoryName(categoryName: string, lang: SupportedLangua
     'All Crafts': 'allCrafts',
   };
   const key = categoryKeyMap[categoryName];
-  if (key && TRANSLATIONS[lang]?.[key]) {
-    return TRANSLATIONS[lang][key];
+  if (key) {
+    const label = TRANSLATION_OVERRIDES[lang]?.[key] || TRANSLATIONS[lang]?.[key];
+    if (label) return label;
   }
   return categoryName;
 }
@@ -1850,7 +1852,12 @@ export function localizeProduct(product: Product, lang: SupportedLanguageCode): 
     creatorLocation: regionToUse,
     features: translation?.features || dynamicTranslation?.features || product.features,
     specs: translation?.specs || dynamicTranslation?.specs || product.specs,
-    badgeLabel: translation?.badgeLabel || dynamicTranslation?.badgeLabel || (product.inStock ? TRANSLATIONS[lang]?.inStock || 'In Stock' : TRANSLATIONS[lang]?.outOfStock || 'Out of Stock'),
+    badgeLabel:
+      translation?.badgeLabel ||
+      dynamicTranslation?.badgeLabel ||
+      (product.inStock
+        ? TRANSLATION_OVERRIDES[lang]?.inStock || TRANSLATIONS[lang]?.inStock || 'In Stock'
+        : TRANSLATION_OVERRIDES[lang]?.outOfStock || TRANSLATIONS[lang]?.outOfStock || 'Out of Stock'),
   };
 }
 

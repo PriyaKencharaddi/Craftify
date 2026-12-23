@@ -21,6 +21,7 @@ interface CartPageProps {
   onProceedToCheckout: () => void;
   onContinueShopping: () => void;
   onDiscoverCampaigns: () => void;
+  onViewPledges: () => void;
 }
 
 export const CartPage: React.FC<CartPageProps> = ({
@@ -30,9 +31,16 @@ export const CartPage: React.FC<CartPageProps> = ({
   onProceedToCheckout,
   onContinueShopping,
   onDiscoverCampaigns,
+  onViewPledges,
 }) => {
   const { t, localizeCartItem } = useLanguage();
-  const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  // Campaign pledges are authorized in their own flow. Only marketplace
+  // products belong in the dispatch, tax, and Razorpay checkout totals.
+  const productItems = items.filter((item) => item.type === 'product');
+  const pledgeItems = items.filter((item) => item.type === 'pledge');
+  const productQuantity = productItems.reduce((acc, item) => acc + item.quantity, 0);
+  const subtotal = productItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const hasProductItems = productItems.length > 0;
   const isFreeShipping = subtotal >= 2000 || subtotal === 0;
   const shippingCost = isFreeShipping ? 0 : 150;
   const estimatedTax = Math.round(subtotal * 0.05); // 5% GST
@@ -76,7 +84,7 @@ export const CartPage: React.FC<CartPageProps> = ({
 
   return (
     <div id="cart-page" className="py-4 sm:py-6 bg-[#F1F3F6] min-h-screen text-[#212121]">
-      <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-6">
+      <div className="w-full max-w-[1920px] mx-auto px-2 sm:px-4 lg:px-6 xl:px-10 2xl:px-12">
         {/* Navigation / Breadcrumb */}
         <div className="flex items-center justify-between py-2.5 px-4 mb-3 bg-[#FFFFFF] rounded-[4px] border border-[#EAEAEA] shadow-xs">
           <div className="flex items-center gap-2 text-xs text-[#878787]">
@@ -185,8 +193,8 @@ export const CartPage: React.FC<CartPageProps> = ({
               })}
             </div>
 
-            {/* Free Shipping Note */}
-            <div className="p-3.5 rounded-[4px] bg-[#FFFFFF] border border-[#EAEAEA] flex items-center justify-between text-xs text-[#388E3C] shadow-xs">
+            {/* Delivery applies only to marketplace products. */}
+            {hasProductItems ? <div className="p-3.5 rounded-[4px] bg-[#FFFFFF] border border-[#EAEAEA] flex items-center justify-between text-xs text-[#388E3C] shadow-xs">
               <div className="flex items-center gap-2">
                 <Truck className="w-4 h-4 text-[#388E3C]" />
                 {isFreeShipping ? (
@@ -200,7 +208,10 @@ export const CartPage: React.FC<CartPageProps> = ({
               <span className="font-bold uppercase tracking-wider text-[10px] px-2 py-0.5 rounded-[2px] bg-[#EAF8EB] text-[#388E3C]">
                 {isFreeShipping ? t('free', 'FREE') : formatINR(150)}
               </span>
-            </div>
+            </div> : <div className="p-3.5 rounded-[4px] bg-[#EBF2FE] border border-[#2874F0]/20 text-xs text-[#212121] shadow-xs">
+              <strong className="text-[#2874F0]">{t('pledgeAlreadyAuthorized', 'Your campaign pledge is already authorized.')}</strong>{' '}
+              {t('pledgeManagedSeparately', 'It is managed separately from marketplace delivery and payment.')}
+            </div>}
           </div>
 
           {/* Order Summary Box (4 cols) - Craftify PRICE DETAILS Card */}
@@ -210,9 +221,9 @@ export const CartPage: React.FC<CartPageProps> = ({
                 {t('priceDetails', 'Price Details')}
               </h2>
 
-              <div className="space-y-3 text-xs">
+              {hasProductItems ? <div className="space-y-3 text-xs">
                 <div className="flex justify-between text-[#212121]">
-                  <span>{t('subtotal', 'Price')} ({items.reduce((acc, i) => acc + i.quantity, 0)} {t('items', 'items')})</span>
+                  <span>{t('subtotal', 'Price')} ({productQuantity} {t('items', 'items')})</span>
                   <span className="font-semibold text-[#212121]">{formatINR(subtotal)}</span>
                 </div>
 
@@ -237,15 +248,17 @@ export const CartPage: React.FC<CartPageProps> = ({
                   <div className="pt-1 text-[#388E3C] font-semibold text-xs border-t border-[#F0F0F0]">
                     {t('youWillSave', 'You will save')}{formatINR(150)} {t('onDeliveryOnThisOrder', 'on delivery on this order')}</div>
                 )}
-              </div>
+              </div> : <div className="rounded-[3px] bg-[#F7F9FC] p-3 text-xs leading-relaxed text-[#535766]">
+                {pledgeItems.length} {t('authorizedPledge', 'authorized campaign pledge')}{pledgeItems.length === 1 ? '' : 's'} {t('noRetailCharge', '— no retail payment is due from this cart.')}
+              </div>}
 
               {/* Craftify Signature Orange "PLACE ORDER" Action Button */}
               <button
                 id="cart-proceed-checkout-btn"
-                onClick={onProceedToCheckout}
+                onClick={hasProductItems ? onProceedToCheckout : onViewPledges}
                 className="w-full py-3 px-4 rounded-[2px] bg-[#FB641B] hover:bg-[#E85D19] text-[#FFFFFF] text-sm uppercase tracking-wider font-bold transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer active:scale-[0.99]"
               >
-                <span>{t('placeOrder', 'Place Order')}</span>
+                <span>{hasProductItems ? t('placeOrder', 'Place Order') : t('viewAuthorizedPledges', 'View Authorized Pledges')}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 

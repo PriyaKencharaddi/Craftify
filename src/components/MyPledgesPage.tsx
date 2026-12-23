@@ -215,7 +215,7 @@ export const MyPledgesPage: React.FC<MyPledgesPageProps> = ({
 
   return (
     <div id="my-pledges-page" className="py-6 bg-[#F1F3F6] min-h-screen text-[#212121]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
         {/* Breadcrumb Trail */}
         <div className="flex items-center gap-2 text-xs text-[#878787] mb-3">
           <button onClick={() => onNavigate('home')} className="hover:text-[#2874F0] cursor-pointer">

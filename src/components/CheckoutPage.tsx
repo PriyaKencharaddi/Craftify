@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { CartItem, User } from '../types';
 import { formatINR } from '../utils/format';
 import { useLanguage } from '../context/LanguageContext';
@@ -15,11 +15,43 @@ import {
   ClipboardList,
   AlertCircle,
 } from 'lucide-react';
-import {
-  StripePaymentElement,
-  StripePaymentResult,
-  StripePaymentElementRef,
-} from './StripePaymentElement';
+
+interface RazorpayCheckoutResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayCheckoutInstance {
+  open: () => void;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayCheckoutInstance;
+  }
+}
+
+const loadRazorpayCheckout = (): Promise<void> =>
+  new Promise((resolve, reject) => {
+    if (window.Razorpay) {
+      resolve();
+      return;
+    }
+    const existing = document.querySelector<HTMLScriptElement>('script[data-razorpay-checkout]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('Unable to load Razorpay Checkout.')), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.dataset.razorpayCheckout = 'true';
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Unable to load Razorpay Checkout. Check your connection and try again.'));
+    document.body.appendChild(script);
+  });
 
 interface CheckoutPageProps {
   items: CartItem[];
@@ -62,7 +94,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   onTrackOrder,
 }) => {
   const { t, localizeCartItem } = useLanguage();
-  const stripePaymentRef = useRef<StripePaymentElementRef>(null);
 
   // Shipping Form State
   const [fullName, setFullName] = useState(currentUser?.name || 'Aarav Sharma');
@@ -76,14 +107,18 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   const [country, setCountry] = useState(currentUser?.shippingAddress?.country || 'India');
   const [phone, setPhone] = useState('+91 98765 43210');
   const [addressError, setAddressError] = useState<string | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
-  // Processing state from Stripe element
   const [isProcessing, setIsProcessing] = useState(false);
 
   // Confirmation state
   const [confirmedOrder, setConfirmedOrder] = useState<OrderConfirmationData | null>(null);
 
-  const subtotal = items.reduce((acc, i) => acc + i.price * i.quantity, 0);
+  // Crowdfunding pledges are authorized by the campaign flow; Razorpay shop
+  // checkout must receive only catalogue products.
+  const checkoutItems = items.filter((item) => item.type === 'product');
+  const checkoutQuantity = checkoutItems.reduce((acc, item) => acc + item.quantity, 0);
+  const subtotal = checkoutItems.reduce((acc, i) => acc + i.price * i.quantity, 0);
   const isFreeShipping = subtotal >= 2000 || subtotal === 0;
   const shippingCost = isFreeShipping ? 0 : 150;
   const tax = Math.round(subtotal * 0.05);
@@ -114,18 +149,73 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
     return true;
   };
 
-  const handlePayClick = () => {
+  const handlePayClick = async () => {
+    if (!checkoutItems.length) {
+      setPaymentError('Campaign pledges are managed separately. Add a marketplace product before checking out.');
+      return;
+    }
     if (!validateAddress()) {
       const el = document.getElementById('delivery-address-section');
       if (el) el.scrollIntoView({ behavior: 'smooth' });
       return;
     }
-    if (stripePaymentRef.current) {
-      stripePaymentRef.current.submit();
+    if (!checkoutItems.length) {
+      setPaymentError('Your cart is empty. Add an item before paying.');
+      return;
+    }
+
+    setPaymentError(null);
+    setIsProcessing(true);
+    try {
+      const orderResponse = await fetch('/api/payments/razorpay/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: checkoutItems.map((item) => ({ id: item.id, quantity: item.quantity })) }),
+      });
+      const order = await orderResponse.json();
+      if (!orderResponse.ok) throw new Error(order.error || 'Unable to start Razorpay checkout.');
+
+      await loadRazorpayCheckout();
+      if (!window.Razorpay) throw new Error('Razorpay Checkout did not initialize.');
+
+      const checkout = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'Craftify',
+        description: 'Craftify shop order — Test Mode',
+        order_id: order.orderId,
+        prefill: { name: fullName, email, contact: phone.replace(/\s/g, '') },
+        notes: { receipt: order.receipt },
+        theme: { color: '#2874F0' },
+        modal: { ondismiss: () => setIsProcessing(false) },
+        handler: async (response: RazorpayCheckoutResponse) => {
+          try {
+            const verificationResponse = await fetch('/api/payments/razorpay/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(response),
+            });
+            const verification = await verificationResponse.json();
+            if (!verificationResponse.ok || !verification.verified) {
+              throw new Error(verification.error || 'Payment verification failed.');
+            }
+            handlePaymentSuccess(verification.paymentMethod);
+          } catch (error: any) {
+            setPaymentError(error?.message || 'Your payment could not be verified. No order was placed.');
+          } finally {
+            setIsProcessing(false);
+          }
+        },
+      });
+      checkout.open();
+    } catch (error: any) {
+      setPaymentError(error?.message || 'Unable to start payment.');
+      setIsProcessing(false);
     }
   };
 
-  const handlePaymentSuccess = (paymentDetails: StripePaymentResult) => {
+  const handlePaymentSuccess = (paymentMethod: string) => {
     const randomNum = Math.floor(10000 + Math.random() * 90000);
     const orderId = `CRF-2026-${randomNum}`;
 
@@ -145,7 +235,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
         year: 'numeric',
       }),
       estimatedDelivery,
-      items: [...items],
+      items: [...checkoutItems],
       subtotal,
       shipping: shippingCost,
       tax,
@@ -159,7 +249,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
         zip,
         country,
       },
-      paymentMethod: paymentDetails.summary,
+      paymentMethod,
     };
 
     setConfirmedOrder(orderData);
@@ -307,7 +397,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
   return (
     <div id="checkout-page" className="py-4 sm:py-6 bg-[#F1F3F6] min-h-screen text-[#212121]">
-      <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-6">
+      <div className="w-full max-w-[1920px] mx-auto px-2 sm:px-4 lg:px-6 xl:px-10 2xl:px-12">
         {/* Navigation bar */}
         <div className="flex items-center justify-between py-2.5 px-4 mb-4 bg-[#FFFFFF] rounded-[4px] border border-[#EAEAEA] shadow-xs">
           <button
@@ -500,7 +590,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   </span>
                   <h2 className="text-sm font-bold uppercase tracking-wider text-[#212121] flex items-center gap-1.5">
                     <ClipboardList className="w-4 h-4 text-[#2874F0]" />
-                    <span>{t('orderSummary', 'Order Summary')} ({items.reduce((acc, i) => acc + i.quantity, 0)} {t('items', 'items')})</span>
+                    <span>{t('orderSummary', 'Order Summary')} ({checkoutQuantity} {t('items', 'items')})</span>
                   </h2>
                 </div>
                 <span className="text-xs text-[#878787] font-semibold">
@@ -510,7 +600,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
               {/* Line items list */}
               <div className="divide-y divide-[#F0F0F0] max-h-60 overflow-y-auto pr-1">
-                {items.map((rawItem) => {
+                {checkoutItems.map((rawItem) => {
                   const item = localizeCartItem(rawItem);
                   return (
                     <div key={item.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
@@ -560,8 +650,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
               </div>
             </div>
 
-            {/* 3. STRIPE-STYLE PAYMENT ELEMENT */}
-            <div id="stripe-payment-section" className="space-y-2">
+            {/* 3. RAZORPAY TEST MODE PAYMENT */}
+            <div id="razorpay-payment-section" className="space-y-2">
               <div className="flex items-center gap-2 px-1">
                 <span className="w-5 h-5 rounded-[2px] bg-[#2874F0] text-[#FFFFFF] font-bold text-xs flex items-center justify-center">
                   3
@@ -570,25 +660,29 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   Payment Method
                 </h2>
                 <span className="text-xs text-[#878787] font-normal">
-                  — Powered by Stripe Elements
+                  — Razorpay Test Mode
                 </span>
               </div>
 
-              {/* Reusable Stripe Payment Element */}
-              <StripePaymentElement
-                ref={stripePaymentRef}
-                amount={total}
-                buttonText={`Pay ${formatINR(total)}`}
-                loadingText="Confirming payment..."
-                defaultCardholderName={fullName}
-                showButton={true}
-                onSuccess={handlePaymentSuccess}
-                onProcessingChange={setIsProcessing}
-              />
+              <div className="rounded-[4px] border border-[#2874F0]/20 bg-[#EBF2FE] p-4 text-xs text-[#212121]">
+                <div className="flex items-center gap-2 font-bold text-[#2874F0] mb-1.5">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Razorpay Test Mode</span>
+                </div>
+                <p className="leading-relaxed text-[#535766]">
+                  Pay securely with test UPI, cards, or net banking. Craftify creates the payment order and verifies Razorpay's signature on the server before confirming this order.
+                </p>
+              </div>
+              {paymentError && (
+                <div className="rounded-[4px] border border-[#F8D7DA] bg-[#FFF2F4] p-3 text-xs text-[#DF1B41] flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{paymentError}</span>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Sticky Sidebar: Order Total + Stripe Pay Button */}
+          {/* Sticky Sidebar: Order Total + Razorpay Pay Button */}
           <div className="lg:col-span-4 sticky top-20">
             <div className="p-4 sm:p-5 rounded-[4px] bg-[#FFFFFF] border border-[#EAEAEA] space-y-4 shadow-xs">
               <h3 className="text-xs font-bold uppercase tracking-wider text-[#878787] pb-2.5 border-b border-[#F0F0F0]">
@@ -597,7 +691,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between text-[#666666]">
-                  <span>Items Total ({items.reduce((acc, i) => acc + i.quantity, 0)})</span>
+                  <span>Items Total ({checkoutQuantity})</span>
                   <span className="font-semibold text-[#212121]">{formatINR(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-[#666666]">
@@ -624,13 +718,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 </div>
               </div>
 
-              {/* Stripe-Styled Pay Button */}
+              {/* Razorpay Test Mode Pay Button */}
               <button
                 id="btn-sticky-stripe-pay"
                 type="button"
                 disabled={isProcessing}
                 onClick={handlePayClick}
-                className="w-full h-11 px-4 rounded-[6px] bg-[#635BFF] hover:bg-[#5851EA] active:bg-[#4F46E5] text-[#FFFFFF] text-sm font-semibold tracking-wide shadow-[0_2px_4px_rgba(99,91,255,0.25)] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-75 disabled:cursor-not-allowed"
+                className="w-full h-11 px-4 rounded-[6px] bg-[#2874F0] hover:bg-[#1C5FD0] active:bg-[#0F47AF] text-[#FFFFFF] text-sm font-semibold tracking-wide shadow-[0_2px_4px_rgba(40,116,240,0.25)] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-75 disabled:cursor-not-allowed"
               >
                 {isProcessing ? (
                   <>
@@ -658,7 +752,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   <span>100% Authentic Products • Escrow Guarantee</span>
                 </div>
                 <p className="text-[10px] leading-relaxed">
-                  Payments are processed securely via Stripe simulated test gateway. No actual card or bank deduction will occur.
+                  Razorpay Test Mode is active. Test payments are verified server-side and do not transfer real money.
                 </p>
               </div>
             </div>

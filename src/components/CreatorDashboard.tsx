@@ -479,7 +479,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
   };
 
   return (
-    <div id="creator-dashboard-view" className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
+    <div id="creator-dashboard-view" className="w-full max-w-[1920px] mx-auto px-3 sm:px-4 lg:px-6 xl:px-10 2xl:px-12 py-4 sm:py-6">
       {/* Breadcrumb Navigation */}
       <div className="flex items-center gap-1.5 text-xs text-[#878787] mb-3">
         <button onClick={() => onNavigate('home')} className="hover:text-[#2874F0]">

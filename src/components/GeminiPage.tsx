@@ -13,7 +13,7 @@ interface GeminiPageProps {
 export const GeminiPage: React.FC<GeminiPageProps> = ({ currentUser, onBack }) => {
   const { t } = useLanguage();
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
+    <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 py-4 space-y-4">
       {/* Top Breadcrumb & Status */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FFFFFF] p-4 rounded-[6px] border border-[#E2E8F0] shadow-xs">
         <div className="flex items-center gap-3">

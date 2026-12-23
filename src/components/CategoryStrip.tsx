@@ -17,7 +17,7 @@ export const CategoryStrip: React.FC<CategoryStripProps> = ({
 
   return (
     <section id="category-capsules-section" className="pt-2 pb-4 bg-[#F1F3F6]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3">
           {CATEGORIES_DATA.map((cat) => {
             const displayName = t(cat.nameKey) || cat.defaultName;

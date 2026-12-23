@@ -122,7 +122,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
 
   return (
     <div id="shop-listing-page" className="py-6 sm:py-8 bg-[#F1F3F6] min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         {/* Breadcrumbs & Header */}
         <div className="mb-4">
           <div className="flex items-center gap-2 text-xs text-[#878787] mb-2">
@@ -257,7 +257,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
         </div>
 
         {/* Main Layout: Categories Sidebar + Product Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)] gap-5 xl:gap-6">
           {/* Sidebar Filters */}
           <aside className="lg:col-span-1 space-y-4">
             {/* Category Filter Box */}
@@ -269,7 +269,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                     {t('exploreCategories', 'Filters & Categories')}
                   </span>
                 </div>
-                {(selectedCategory !== t('all', 'All') || selectedState !== 'All' || onlyFunded || searchQuery) && (
+                {(selectedCategory !== 'All' || selectedState !== 'All' || onlyFunded || searchQuery) && (
                   <button
                     onClick={handleResetFilters}
                     className="text-xs font-bold text-[#2874F0] hover:underline flex items-center gap-1 cursor-pointer"
@@ -282,11 +282,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({
 
               <div className="space-y-0.5">
                 {categories.map((cat) => {
-                  const count = cat === t('all', 'All')
+                  const count = cat === 'All'
                     ? products.length
                     : products.filter((p) => p.category === cat).length;
                   const isSelected = selectedCategory === cat;
-                  const displayName = cat === t('all', 'All') ? t('allCategories', 'All Categories') : localizeCategory(cat);
+                  const displayName = cat === 'All' ? t('allCategories', 'All Categories') : localizeCategory(cat);
 
                   return (
                     <button
@@ -378,17 +378,17 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           </aside>
 
           {/* Product Grid Area */}
-          <main className="lg:col-span-3">
+          <main className="min-w-0">
             {/* Header info count */}
             <div className="flex items-center justify-between text-xs text-[#878787] mb-3 pb-2 border-b border-[#EAEAEA] bg-white px-3 py-2 rounded-[2px]">
               <div>
                 <span>{t('showing', 'Showing')}</span>
                 <strong className="text-[#212121]">{filteredProducts.length}</strong>
                 <span> {t('of', 'of')}{products.length} {t('items', 'products')}</span>
-                {selectedCategory !== t('all', 'All') && <span> {t('in', 'in')}<strong className="text-[#2874F0]">{localizeCategory(selectedCategory)}</strong></span>}
+                {selectedCategory !== 'All' && <span> {t('in', 'in')}<strong className="text-[#2874F0]">{localizeCategory(selectedCategory)}</strong></span>}
                 {onlyFunded && <span className="text-[#388E3C] font-semibold"> ({t('craftAssuredBadge', 'Craft-Assured')})</span>}
               </div>
-              {(selectedCategory !== t('all', 'All') || onlyFunded || activeSearchQuery) && (
+              {(selectedCategory !== 'All' || onlyFunded || activeSearchQuery) && (
                 <button
                   onClick={handleResetFilters}
                   className="text-xs text-[#2874F0] hover:underline font-bold cursor-pointer"
@@ -434,7 +434,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
             ) : (
               <div
                 id="shop-product-grid"
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
               >
                 {filteredProducts.map((product) => (
                   <ProductCard

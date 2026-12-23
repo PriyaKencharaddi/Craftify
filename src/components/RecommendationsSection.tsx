@@ -163,7 +163,7 @@ export const RecommendationsSection: React.FC<RecommendationsSectionProps> = ({
   return (
     <section
       id="recommended-for-you-section"
-      className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 ${className}`}
+      className={`w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 py-6 ${className}`}
     >
       <div className="bg-[#FFFFFF] rounded-[4px] border border-[#EAEAEA] p-4 sm:p-6 shadow-xs">
         {/* Section Header */}

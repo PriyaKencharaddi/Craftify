@@ -27,7 +27,7 @@ export const ShopSection: React.FC<ShopSectionProps> = ({
 
   return (
     <section id="deals-for-good-section" className="py-3 sm:py-4 bg-[#F1F3F6]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
         <div className="bg-[#FFFFFF] border border-[#EAEAEA] rounded-[4px] p-4 sm:p-5 shadow-xs">
           {/* Header matching exact reference image */}
           <div className="flex items-center justify-between gap-4 pb-3 border-b border-[#F0F0F0]">

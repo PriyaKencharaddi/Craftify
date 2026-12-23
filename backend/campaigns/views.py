@@ -7,6 +7,7 @@ from django.utils import timezone
 from .models import Campaign, RewardTier, Pledge, ProofSubmission, CampaignStatus
 from .serializers import CampaignSerializer, PledgeSerializer, ProofSubmissionSerializer
 from accounts.models import User
+from accounts.permissions import IsAdminUserRole
 
 class CampaignListCreateView(APIView):
     permission_classes = [permissions.AllowAny]
@@ -251,7 +252,7 @@ class ProofSubmissionView(APIView):
         }, status=status.HTTP_200_OK if verified else status.HTTP_400_BAD_REQUEST)
 
 class AdminPendingCampaignsView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsAdminUserRole]
 
     def get(self, request):
         pending = Campaign.objects.filter(status=CampaignStatus.PENDING_REVIEW).order_by('-created_at')
@@ -259,7 +260,7 @@ class AdminPendingCampaignsView(APIView):
         return Response(serializer.data)
 
 class AdminRejectedCampaignsView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsAdminUserRole]
 
     def get(self, request):
         rejected = Campaign.objects.filter(status=CampaignStatus.REJECTED).order_by('-created_at')
@@ -267,7 +268,7 @@ class AdminRejectedCampaignsView(APIView):
         return Response(serializer.data)
 
 class AdminApproveCampaignView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsAdminUserRole]
 
     def post(self, request, pk):
         campaign = get_campaign_by_id_or_slug(pk)
@@ -287,7 +288,7 @@ class AdminApproveCampaignView(APIView):
         })
 
 class AdminRejectCampaignView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsAdminUserRole]
 
     def post(self, request, pk):
         campaign = get_campaign_by_id_or_slug(pk)

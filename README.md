@@ -71,7 +71,13 @@ Create a `.env` file in the root directory:
 ```env
 GEMINI_API_KEY=your_google_gemini_api_key_here
 VITE_GEMINI_API_KEY=your_google_gemini_api_key_here
+RAZORPAY_MODE=test
+RAZORPAY_KEY_ID=rzp_test_your_key_id
+RAZORPAY_KEY_SECRET=your_test_key_secret
+RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
 ```
+
+`RAZORPAY_KEY_SECRET` is server-only: never prefix it with `VITE_`, commit it, or expose it in the browser. Shop checkout uses Razorpay **Test Mode** by default. Configure a webhook secret and a public HTTPS webhook endpoint before enabling live payments.
 
 Create a `.env` file in the `backend/` directory:
 ```env
@@ -147,6 +153,9 @@ http://localhost:3000
 | `POST /api/campaigns/:id/settle/` | `POST` | Milestone campaign settlement (`funded`/`failed`) |
 | `GET /api/products/` | `GET` | List e-commerce marketplace products |
 | `POST /api/orders/` | `POST` | Checkout and place customer order |
+| `POST /api/payments/razorpay/order` | `POST` | Create a server-calculated Razorpay Test Mode order |
+| `POST /api/payments/razorpay/verify` | `POST` | Verify the Razorpay payment signature before confirming checkout |
+| `POST /api/payments/razorpay/webhook` | `POST` | Validate Razorpay webhooks and record payment status updates |
 | `POST /api/ai/suggest-price/` | `POST` | Fair price calculation engine |
 | `POST /api/ai/recommendations/` | `POST` | TF-IDF content recommendation engine |
 | `GET /api/admin/stats/` | `GET` | Platform administrative metrics |

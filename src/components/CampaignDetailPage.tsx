@@ -119,7 +119,7 @@ export const CampaignDetailPage: React.FC<CampaignDetailPageProps> = ({
 
   return (
     <div id="campaign-detail-page-container" className="bg-[#F1F3F6] min-h-screen py-4 sm:py-6 text-[#212121]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
         {/* Breadcrumb Navigation & Top Tools */}
         <div className="flex items-center justify-between gap-4 mb-4">
           <button

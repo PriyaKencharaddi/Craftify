@@ -142,7 +142,7 @@ export const CampaignCard: React.FC<CampaignCardProps> = ({
             e.stopPropagation();
             onPledgeClick(displayCampaign);
           }}
-          className="w-full py-2 px-3 rounded-[2px] bg-[#FB641B] hover:bg-[#E85D19] text-[#FFFFFF] text-xs font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.99]"
+          className="w-full sm:w-auto sm:min-w-[190px] mx-auto py-2 px-5 rounded-[2px] bg-[#FB641B] hover:bg-[#E85D19] text-[#FFFFFF] text-xs font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.99]"
         >
           <span>{t('backThisProject')}</span>
           <ArrowUpRight className="w-3.5 h-3.5" />

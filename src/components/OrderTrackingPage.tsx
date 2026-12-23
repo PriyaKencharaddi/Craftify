@@ -56,6 +56,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({
     (order.status as string) === 'order_placed' ||
     order.status === 'packed';
   const isCancelled = order.status === 'cancelled';
+  const isTestPayment = order.paymentMethod.includes('Test Mode');
 
   const getStageLabel = (stageKey: OrderTrackingStage) => {
     switch (stageKey) {
@@ -250,8 +251,11 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({
                   {t('orderCancelled')}
                 </h3>
                 <p className="text-[#771D1D] leading-relaxed mb-2">
-                  {t('thisOrderWasCancelledPriorToDispatc', 'This order was cancelled prior to dispatch. A 100% refund of')}{' '}
-                  <span className="font-bold text-[#212121]">{formatINR(order.total)}</span> {t('hasBeenCreditedBackFromPatronEscrow', 'has been credited back from patron escrow to your original payment method (')}{order.paymentMethod}).
+                  {isTestPayment
+                    ? t('testPaymentCancelledNoRefund', 'This Razorpay Test Mode order was cancelled before dispatch. No real charge or refund was issued.')
+                    : <>{t('refundReviewRecorded', 'This order was cancelled prior to dispatch. Refund eligibility has been recorded for')}{' '}
+                      <span className="font-bold text-[#212121]">{formatINR(order.total)}</span>{' '}
+                      {t('refundAfterSettlement', 'and payment settlement will be verified before a refund is issued to')} {order.paymentMethod}.</>}
                 </p>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#FFFFFF] border border-[#FEB2B2] text-[#991B1B] font-semibold">
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#388E3C]" />
@@ -278,7 +282,9 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({
                 <h3 className="text-sm font-bold text-[#212121]">
                   {t('orderTerminatedPriorToDispatch', 'Order Terminated Prior to Dispatch')}</h3>
                 <p className="text-xs text-[#666666] max-w-md mx-auto mt-1 leading-relaxed">
-                  {t('thisOrderWasCancelled100OfTheFundsH', 'This order was cancelled. 100% of the funds held in escrow have been refunded to your original payment method, and product inventory has been restored to the artisan workshop.')}</p>
+                  {isTestPayment
+                    ? t('testOrderCancelledNoCharge', 'This Test Mode order was cancelled. No real charge or refund was issued, and product inventory has been restored to the artisan workshop.')
+                    : t('refundPendingSettlement', 'This order was cancelled. Refund eligibility is recorded and payment settlement will be verified before a refund is issued; product inventory has been restored to the artisan workshop.')}</p>
               </div>
             ) : (
               <>
@@ -636,11 +642,11 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({
               {/* Escrow & Stock Restoration Info */}
               <div className="p-3 bg-[#F9FBFD] border border-[#D8E6FA] rounded-[4px] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#666666]">{t('refundAmount', 'Refund Amount:')}</span>
+                  <span className="text-[#666666]">{isTestPayment ? t('testPaymentAmount', 'Test Payment Amount:') : t('refundAmount', 'Refund Amount:')}</span>
                   <span className="text-sm font-bold text-[#388E3C]">{formatINR(order.total)}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#666666]">{t('refundDestination', 'Refund Destination:')}</span>
+                  <span className="text-[#666666]">{isTestPayment ? t('testPaymentMethod', 'Test Payment Method:') : t('refundDestination', 'Refund Destination:')}</span>
                   <span className="font-semibold text-[#212121]">{order.paymentMethod}</span>
                 </div>
                 <div className="flex items-center justify-between border-t border-[#E8EFF8] pt-1.5">
@@ -649,6 +655,11 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({
                     +{order.items.reduce((sum, item) => sum + item.quantity, 0)} {t('itemSRestoredToArtisanStock', 'item(s) restored to artisan stock')}</span>
                 </div>
               </div>
+              <p className="text-[11px] leading-relaxed text-[#666666]">
+                {isTestPayment
+                  ? t('testCancellationNoCharge', 'Test Mode never moves real money, so this cancellation does not create a real refund.')
+                  : t('refundNotAutomatic', 'Cancelling an order records the request. A refund is issued only after payment settlement is verified.')}
+              </p>
 
               {/* Reason Selector */}
               <div>

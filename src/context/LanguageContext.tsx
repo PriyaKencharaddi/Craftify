@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { SupportedLanguageCode, LanguageMeta } from '../i18n/types';
 import { SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE } from '../i18n/languages';
-import { TRANSLATIONS, Translations } from '../i18n/translations';
+import { TRANSLATIONS, TRANSLATION_OVERRIDES, Translations } from '../i18n/translations';
 import {
   localizeProduct,
   localizeCampaign,
@@ -68,7 +68,10 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [language]);
 
   const t = (key: keyof Translations | string, fallback?: string): string => {
-    const langDict = TRANSLATIONS[language];
+    const langDict = {
+      ...TRANSLATIONS[language],
+      ...TRANSLATION_OVERRIDES[language],
+    };
     if (langDict && langDict[key]) {
       return langDict[key];
     }

@@ -1,6 +1,8 @@
 import express from "express";
 import path from "path";
 import dotenv from "dotenv";
+import Razorpay from "razorpay";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import { MOCK_CAMPAIGNS, MOCK_PRODUCTS, INITIAL_USER_PLEDGES, INITIAL_USER } from "./src/data/mockData";
@@ -57,6 +59,29 @@ function getGenAIClient(): GoogleGenAI {
     });
   }
   return aiClient;
+}
+
+function getRazorpayClient(): Razorpay {
+  const keyId = process.env.RAZORPAY_KEY_ID?.trim();
+  const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
+  const paymentMode = process.env.RAZORPAY_MODE?.trim().toLowerCase() || "test";
+
+  if (!keyId || !keySecret) {
+    throw new Error("Razorpay Test Mode is not configured. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to the root .env file, then restart Craftify.");
+  }
+  if (paymentMode !== "live" && !keyId.startsWith("rzp_test_")) {
+    throw new Error("Craftify is configured for Test Mode. Use an rzp_test_ key, or explicitly set RAZORPAY_MODE=live after completing live-payment verification.");
+  }
+
+  return new Razorpay({ key_id: keyId, key_secret: keySecret });
+}
+
+function requireAdmin(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const token = req.headers.authorization?.replace(/^Bearer\s+/i, "") || "";
+  if (!/^jwt_mock_[a-z0-9_-]+_admin$/i.test(token)) {
+    return res.status(403).json({ detail: "Administrative credentials are required for this action." });
+  }
+  return next();
 }
 
 const DEFAULT_SYSTEM_INSTRUCTION = `You are Gemini, an intelligent, articulate, and deeply knowledgeable AI assistant integrated into Craftify — the premier hybrid crowdfunding and curated retail marketplace.
@@ -192,7 +217,14 @@ async function getContentWithFallback(
 async function startServer() {
   const app = express();
 
-  app.use(express.json({ limit: "10mb" }));
+  // Preserve the original body for signed Razorpay webhook validation. The
+  // parsed JSON remains available to every other API route.
+  app.use(express.json({
+    limit: "10mb",
+    verify: (req, _res, buffer) => {
+      (req as any).rawBody = Buffer.from(buffer);
+    },
+  }));
 
   // Proxy /api requests to Django DRF backend running on port 8000
   app.use("/api", async (req, res, next) => {
@@ -829,6 +861,163 @@ async function startServer() {
     ...u,
     is_suspended: Boolean(u.is_suspended),
   }));
+  const razorpayPaymentOrders = new Map<string, {
+    amount: number;
+    currency: string;
+    receipt: string;
+    items: Array<{ id: string; quantity: number }>;
+    verified: boolean;
+    paymentId?: string;
+    paymentStatus?: "created" | "authorized" | "captured" | "failed" | "refunded";
+  }>();
+  const processedRazorpayWebhookEvents = new Set<string>();
+
+  // Razorpay Test Mode: the browser never provides a trusted total. The
+  // server recalculates the cart from catalog prices before creating an order.
+  app.post(["/api/payments/razorpay/order", "/api/payments/razorpay/order/"], async (req, res) => {
+    try {
+      const requestedItems = Array.isArray(req.body?.items) ? req.body.items : [];
+      if (!requestedItems.length) {
+        return res.status(400).json({ error: "Your cart is empty." });
+      }
+
+      const catalog = new Map(
+        [...productsStore, ...MOCK_PRODUCTS.map(formatProductForApi)].map((product: any) => [String(product.id), product]),
+      );
+      let subtotal = 0;
+      const items: Array<{ id: string; quantity: number }> = [];
+      for (const item of requestedItems) {
+        const id = String(item?.id || "");
+        const quantity = Number(item?.quantity);
+        const product: any = catalog.get(id);
+        if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+          return res.status(400).json({ error: "One or more cart items are invalid." });
+        }
+        const available = Number(product.stock_quantity ?? product.stockCount ?? 0);
+        if (available < quantity) {
+          return res.status(409).json({ error: `${product.title || "An item"} no longer has enough stock.` });
+        }
+        subtotal += Number(product.price) * quantity;
+        items.push({ id, quantity });
+      }
+
+      const shipping = subtotal >= 2000 ? 0 : 150;
+      const tax = Math.round(subtotal * 0.05);
+      const amount = Math.round((subtotal + shipping + tax) * 100);
+      const receipt = `crf_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const razorpay = getRazorpayClient();
+      const order = await razorpay.orders.create({ amount, currency: "INR", receipt });
+
+      razorpayPaymentOrders.set(order.id, {
+        amount,
+        currency: "INR",
+        receipt,
+        items,
+        verified: false,
+        paymentStatus: "created",
+      });
+
+      res.status(201).json({
+        keyId: process.env.RAZORPAY_KEY_ID,
+        orderId: order.id,
+        amount,
+        currency: "INR",
+        receipt,
+      });
+    } catch (error: any) {
+      console.error("Razorpay order creation failed:", error);
+      res.status(503).json({ error: error?.message || "Unable to start Razorpay checkout." });
+    }
+  });
+
+  app.post(["/api/payments/razorpay/verify", "/api/payments/razorpay/verify/"], (req, res) => {
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
+    const orderId = String(razorpay_order_id || "");
+    const paymentId = String(razorpay_payment_id || "");
+    const signature = String(razorpay_signature || "");
+    const paymentOrder = razorpayPaymentOrders.get(orderId);
+    const secret = process.env.RAZORPAY_KEY_SECRET?.trim();
+
+    if (!paymentOrder || !paymentId || !signature || !secret) {
+      return res.status(400).json({ verified: false, error: "Payment verification details are incomplete or expired." });
+    }
+
+    const expectedSignature = createHmac("sha256", secret)
+      .update(`${orderId}|${paymentId}`)
+      .digest("hex");
+    const signaturesMatch = signature.length === expectedSignature.length &&
+      timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature));
+
+    if (!signaturesMatch) {
+      return res.status(400).json({ verified: false, error: "Payment signature verification failed." });
+    }
+
+    paymentOrder.verified = true;
+    paymentOrder.paymentId = paymentId;
+    paymentOrder.paymentStatus = "authorized";
+    res.json({
+      verified: true,
+      paymentId,
+      orderId,
+      paymentMethod: `Razorpay Test Mode (${paymentId})`,
+    });
+  });
+
+  // Razorpay delivers these events asynchronously. Verify the signature from
+  // the untouched request body, then make handling idempotent by event ID.
+  app.post(["/api/payments/razorpay/webhook", "/api/payments/razorpay/webhook/"], (req, res) => {
+    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim();
+    const signature = String(req.header("x-razorpay-signature") || "");
+    const eventId = String(req.header("x-razorpay-event-id") || "");
+    const rawBody = (req as any).rawBody as Buffer | undefined;
+
+    if (!webhookSecret) {
+      return res.status(503).json({ error: "Razorpay webhook is not configured. Add RAZORPAY_WEBHOOK_SECRET to the root .env file." });
+    }
+    if (!rawBody || !signature) {
+      return res.status(400).json({ error: "Missing Razorpay webhook signature." });
+    }
+
+    const expectedSignature = createHmac("sha256", webhookSecret).update(rawBody).digest("hex");
+    const signatureMatches = signature.length === expectedSignature.length &&
+      timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature));
+    if (!signatureMatches) {
+      return res.status(400).json({ error: "Invalid Razorpay webhook signature." });
+    }
+    if (eventId && processedRazorpayWebhookEvents.has(eventId)) {
+      return res.status(200).json({ received: true, duplicate: true });
+    }
+    if (eventId) processedRazorpayWebhookEvents.add(eventId);
+
+    const payload = req.body || {};
+    const event = String(payload.event || "");
+    const payment = payload.payload?.payment?.entity;
+    const refund = payload.payload?.refund?.entity;
+    const orderId = String(payment?.order_id || refund?.order_id || "");
+    const paymentOrder = razorpayPaymentOrders.get(orderId);
+
+    if (paymentOrder) {
+      if (payment?.id) paymentOrder.paymentId = String(payment.id);
+      if (event === "payment.authorized") paymentOrder.paymentStatus = "authorized";
+      if (event === "payment.captured" || event === "order.paid") paymentOrder.paymentStatus = "captured";
+      if (event === "payment.failed") paymentOrder.paymentStatus = "failed";
+      if (event === "refund.created" || event === "refund.processed") paymentOrder.paymentStatus = "refunded";
+    }
+
+    res.status(200).json({ received: true, event, tracked: Boolean(paymentOrder) });
+  });
+
+  app.get(["/api/payments/razorpay/:orderId", "/api/payments/razorpay/:orderId/"], (req, res) => {
+    const paymentOrder = razorpayPaymentOrders.get(String(req.params.orderId));
+    if (!paymentOrder) return res.status(404).json({ error: "Payment order not found." });
+    res.json({
+      orderId: req.params.orderId,
+      amount: paymentOrder.amount,
+      currency: paymentOrder.currency,
+      verified: paymentOrder.verified,
+      paymentStatus: paymentOrder.paymentStatus,
+    });
+  });
 
   // ===================== CORE DATA ROUTES =====================
 
@@ -1178,6 +1367,12 @@ async function startServer() {
     if (!order) {
       return res.status(404).json({ detail: "Order not found." });
     }
+    const cancellableStatuses = new Set(["confirmed", "order_placed", "packed"]);
+    if (!cancellableStatuses.has(String(order.status))) {
+      return res.status(409).json({
+        detail: "This order can no longer be cancelled because it has progressed past packaging.",
+      });
+    }
     order.status = "cancelled";
     order.trackingHistory?.push({
       stage: "cancelled",
@@ -1263,7 +1458,7 @@ async function startServer() {
 
   // ===================== ADMIN CONSOLE ROUTES =====================
 
-  app.get(["/api/admin/stats", "/api/admin/stats/"], (req, res) => {
+  app.get(["/api/admin/stats", "/api/admin/stats/"], requireAdmin, (req, res) => {
     const totalRaised = campaignsStore.reduce((acc: number, curr: any) => acc + (Number(curr.amount_raised || curr.pledgedAmount) || 0), 0);
     res.json({
       total_campaigns: campaignsStore.length,
@@ -1275,15 +1470,15 @@ async function startServer() {
     });
   });
 
-  app.get(["/api/admin/campaigns/pending", "/api/admin/campaigns/pending/"], (req, res) => {
+  app.get(["/api/admin/campaigns/pending", "/api/admin/campaigns/pending/"], requireAdmin, (req, res) => {
     res.json(pendingCampaignsStore);
   });
 
-  app.get(["/api/admin/campaigns/rejected", "/api/admin/campaigns/rejected/"], (req, res) => {
+  app.get(["/api/admin/campaigns/rejected", "/api/admin/campaigns/rejected/"], requireAdmin, (req, res) => {
     res.json(rejectedCampaignsStore);
   });
 
-  app.post(["/api/admin/campaigns/:id/approve", "/api/admin/campaigns/:id/approve/"], (req, res) => {
+  app.post(["/api/admin/campaigns/:id/approve", "/api/admin/campaigns/:id/approve/"], requireAdmin, (req, res) => {
     const { id } = req.params;
     let approvedItem = null;
 
@@ -1299,6 +1494,9 @@ async function startServer() {
       }
     }
 
+    if (!approvedItem) {
+      return res.status(404).json({ detail: "Pending or rejected campaign not found." });
+    }
     if (approvedItem) {
       approvedItem.is_approved = true;
       approvedItem.isApproved = true;
@@ -1314,7 +1512,7 @@ async function startServer() {
     });
   });
 
-  app.post(["/api/admin/campaigns/:id/reject", "/api/admin/campaigns/:id/reject/"], (req, res) => {
+  app.post(["/api/admin/campaigns/:id/reject", "/api/admin/campaigns/:id/reject/"], requireAdmin, (req, res) => {
     const { id } = req.params;
     const { reason } = req.body || {};
     const rejectionReason = reason || "Does not satisfy Craftify curation and authenticity standards.";
@@ -1329,6 +1527,9 @@ async function startServer() {
       rejectedItem.rejectedAt = new Date().toISOString();
       rejectedCampaignsStore.unshift(rejectedItem);
     }
+    if (!rejectedItem) {
+      return res.status(404).json({ detail: "Pending campaign not found." });
+    }
     res.json({
       status: "success",
       message: "Campaign rejected with feedback recorded.",
@@ -1337,11 +1538,11 @@ async function startServer() {
     });
   });
 
-  app.get(["/api/admin/users", "/api/admin/users/"], (req, res) => {
+  app.get(["/api/admin/users", "/api/admin/users/"], requireAdmin, (req, res) => {
     res.json(adminUsersStore);
   });
 
-  app.post(["/api/admin/users/:id/suspend", "/api/admin/users/:id/suspend/", "/api/admin/users/:id/activate", "/api/admin/users/:id/activate/"], (req, res) => {
+  app.post(["/api/admin/users/:id/suspend", "/api/admin/users/:id/suspend/", "/api/admin/users/:id/activate", "/api/admin/users/:id/activate/"], requireAdmin, (req, res) => {
     const { id } = req.params;
     const isSuspend = req.originalUrl.includes("suspend");
     const user = adminUsersStore.find((u: any) => String(u.id) === String(id));

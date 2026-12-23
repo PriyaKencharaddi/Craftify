@@ -11,6 +11,24 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    build: {
+      // The complete offline language catalog is intentionally bundled so a
+      // language switch is immediate. Its compressed payload is ~266 kB.
+      chunkSizeWarningLimit: 900,
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            react: ['react', 'react-dom'],
+            icons: ['lucide-react'],
+            markdown: ['react-markdown'],
+            translations: [
+              './src/i18n/translations.ts',
+              './src/i18n/dataTranslations.ts',
+            ],
+          },
+        },
+      },
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modifyâfile watching is disabled to prevent flickering during agent edits.

@@ -26,7 +26,7 @@ export const Hero: React.FC<HeroProps> = ({
 
   return (
     <section id="hero-banner-section" className="pt-2 pb-2 sm:pt-3 sm:pb-3 bg-[#F1F3F6]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
         {/* Main Craftify Heritage Hero Card */}
         <div className="relative overflow-hidden bg-[#FFFFFF] border border-[#E0E0E0] rounded-[4px] shadow-xs">
           {/* Carousel Left Arrow */}
