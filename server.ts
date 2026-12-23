@@ -11,7 +11,7 @@ import { DEFAULT_PENDING_CAMPAIGNS, DEFAULT_ADMIN_USERS } from "./src/data/admin
 
 dotenv.config();
 
-const PORT = 3000;
+const PORT = Number.parseInt(process.env.PORT || "3000", 10) || 3000;
 
 // Keep this list aligned with the models exposed by the chat UI.  The old
 // 2.x fallback chain made every 3.x selection resolve to `gemini-2.5-flash`,

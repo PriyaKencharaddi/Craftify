@@ -75,6 +75,8 @@ RAZORPAY_MODE=test
 RAZORPAY_KEY_ID=rzp_test_your_key_id
 RAZORPAY_KEY_SECRET=your_test_key_secret
 RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
+# Optional: hosting platforms usually provide this automatically.
+PORT=3000
 ```
 
 `RAZORPAY_KEY_SECRET` is server-only: never prefix it with `VITE_`, commit it, or expose it in the browser. Shop checkout uses Razorpay **Test Mode** by default. Configure a webhook secret and a public HTTPS webhook endpoint before enabling live payments.
@@ -122,6 +124,15 @@ In a new terminal window, start the Express + Vite frontend development server:
 ```bash
 npm run dev
 ```
+
+For production, build and run the Express server (do not use the Vite dev server):
+```bash
+npm run build
+npm start
+```
+
+Set `NODE_ENV=production` in the hosting provider. The server listens on its
+provided `PORT` environment variable, falling back to port `3000` locally.
 
 Open your browser and navigate to:
 ```
